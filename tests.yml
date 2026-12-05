@@ -1,0 +1,38 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit-and-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+  guarded-load-test:
+    # Runs a short real Locust test against the demo service and uploads the report.
+    runs-on: ubuntu-latest
+    needs: unit-and-integration
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[locust]"
+      - run: python demo/app.py &
+      - run: sleep 2
+      - name: Guarded load test (expected to stop on SLO breach)
+        run: |
+          LOAD_PROFILE=profiles/ci_smoke.yaml \
+          locust -f locustfile.py --headless --host http://localhost:8080 --only-summary || true
+      - run: cat load-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: load-report
+          path: load-report.json

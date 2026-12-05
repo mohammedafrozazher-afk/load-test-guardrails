@@ -1,0 +1,19 @@
+# Short ramp for CI: about 2 minutes, enough to push the demo service past capacity.
+name: ci-smoke
+target_host: http://localhost:8080
+allowed_hosts: [http://localhost:8080]
+max_users: 120
+
+stages:
+  - {users: 10,  spawn_rate: 5,  hold_s: 20}
+  - {users: 40,  spawn_rate: 10, hold_s: 30}
+  - {users: 80,  spawn_rate: 20, hold_s: 30}
+  - {users: 120, spawn_rate: 20, hold_s: 30}
+
+slo:
+  max_error_rate: 0.01
+  max_p95_ms: 300
+  max_p99_ms: 800
+  window_s: 15
+  min_requests: 30
+  breaches_to_stop: 2

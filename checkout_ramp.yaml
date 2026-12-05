@@ -1,0 +1,22 @@
+# Step ramp for the checkout API. Find the breaking point without falling off a cliff.
+name: checkout-ramp
+target_host: http://localhost:8080
+allowed_hosts:
+  - http://localhost:8080
+  - https://checkout.staging.example.com
+max_users: 400
+
+stages:              # each stage holds for hold_s seconds before the next begins
+  - {users: 25,  spawn_rate: 5,  hold_s: 60}
+  - {users: 50,  spawn_rate: 5,  hold_s: 60}
+  - {users: 100, spawn_rate: 10, hold_s: 90}
+  - {users: 200, spawn_rate: 10, hold_s: 90}
+  - {users: 400, spawn_rate: 20, hold_s: 120}
+
+slo:
+  max_error_rate: 0.01     # 1% of requests
+  max_p95_ms: 500
+  max_p99_ms: 1200
+  window_s: 30
+  min_requests: 50
+  breaches_to_stop: 2      # two bad checks in a row (about 10 s) before stopping
